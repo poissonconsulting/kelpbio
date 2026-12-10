@@ -1,0 +1,51 @@
+#' Summaries of the model terms
+#'
+#' Posterior summaries of the model terms.
+#'
+#' @details
+#' The terms are the population-level effects and the random-effect standard
+#' deviations. With `include_random_effects = TRUE`, the group-level deviations
+#' are added, each named by its level, as in `site_effect[otter_cove]` or
+#' `site_year_effect[otter_cove,2020]`.
+#'
+#' @inheritParams params
+#'
+#' @returns A tibble with one row per term and columns `term`, `estimate`,
+#'   `lower`, `upper`.
+#' @family fit methods
+#' @exportS3Method generics::tidy
+#' @examples
+#' tidy(fit_weight_sim_nereo)
+tidy.kb_fit <- function(
+  x,
+  ...,
+  conf_level = 0.95,
+  estimate = stats::median,
+  sig_fig = 3,
+  include_random_effects = FALSE
+) {
+  .with_call(
+    {
+      rlang::check_dots_empty()
+      .chk_kb_fit(x)
+      .chk_summary_args(conf_level, estimate, sig_fig)
+      chk::chk_flag(include_random_effects)
+    },
+    # error_call() names the generic, not the method.
+    rlang::error_call(rlang::current_env())
+  )
+
+  summarise_draws_terms(
+    x$draws,
+    variables = .terms(x, include_random_effects),
+    conf_level = conf_level,
+    estimate = estimate,
+    sig_fig = sig_fig
+  )
+}
+
+# Names of the estimated parameters, from meta.
+.terms <- function(fit, include_random_effects) {
+  terms <- fit$meta$terms
+  if (include_random_effects) c(terms$fixed, terms$random) else terms$fixed
+}

@@ -8,7 +8,9 @@
 .RProfile
 .httr-oauth
 
-.claude/
+.claude/*
+!.claude/CLAUDE.md
+!.claude/STYLE.md
 
 *.html
 # but keep the pkgdown navbar template (a tracked source file, not rendered output)
@@ -16,9 +18,30 @@
 
 # compiled Stan / C++ artifacts (regenerated at install)
 *.o
+*.o.tmp
 *.so
 *.dll
 
 /docs/
 /inst/docs/
 /paper/paper.pdf
+
+# testthat failure artifacts
+tests/testthat/_problems/
+tests/testthat/testthat-problems.rds
+
+# script run logs
+scripts/*.log
+figure/
+
+# local working files (documentation review copies)
+/review/
+
+# side analyses (simulation studies) and their outputs
+scripts/sim-site-year-drop*
+scripts/sim-output/
+scripts/benchmark-*
+scripts/profile-*
+
+# personal Claude Code instructions
+CLAUDE.local.md

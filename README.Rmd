@@ -8,7 +8,9 @@ output: github_document
 knitr::opts_chunk$set(
   collapse = TRUE,
   comment = "#>",
-  fig.path = "man/figures/README-"
+  fig.path = "man/figures/README-",
+  fig.width = 6,
+  fig.height = 4
 )
 ```
 
@@ -21,12 +23,19 @@ knitr::opts_chunk$set(
 [![Lifecycle: experimental](https://img.shields.io/badge/lifecycle-experimental-orange.svg)](https://lifecycle.r-lib.org/articles/stages.html#experimental)
 <!-- badges: end -->
 
-kelpbio fits Bayesian hierarchical models to estimate kelp biomass and carbon
-from field measurements.
+kelpbio estimates the biomass of *Nereocystis luetkeana* and
+*Macrocystis pyrifera* kelp beds with Bayesian hierarchical models. The total
+biomass combines three sources:
+
+- plants counted and measured by in situ surveys;
+- the canopy area mapped from aerial imagery;
+- a calibration model that relates the two.
+
+Methods are designed to produce annual estimates (e.g., for the peak season), with uncertainty propagated through each sub-model into the totals.
 
 ## Installation
 
-Install the pre-built binary from the Hakai R-universe (macOS and Windows):
+Install from the Hakai R-universe:
 
 ``` r
 install.packages(
@@ -35,14 +44,17 @@ install.packages(
 )
 ```
 
-Install from source (Linux, or to build from GitHub):
+On macOS and Windows this installs a pre-built binary, which is faster because the Stan models are already compiled.
+On Linux it builds the package from source, which requires a C++ toolchain (`sudo apt install build-essential`).
+
+Or install from GitHub:
 
 ``` r
 # install.packages("pak")
 pak::pak("HakaiInstitute/kelpbio")
 ```
 
-Source builds require a C++ toolchain:
+Installing from GitHub builds from source on every platform, which requires a C++ toolchain:
 
 - Linux: `sudo apt install build-essential`
 - Windows: [Rtools](https://cran.r-project.org/bin/windows/Rtools/)
@@ -50,11 +62,76 @@ Source builds require a C++ toolchain:
 
 ## Usage
 
-<!-- Worked example to follow once the `kb_` API is available. -->
+The examples use simulated data and invented site names. The weight and size models
+are fitted first.
+
+```{r fit, eval = FALSE}
+library(kelpbio)
+
+fit_weight <- kb_fit_weight_nereo(data_weight_sim_nereo)
+fit_size <- kb_fit_size_nereo(data_size_sample_sim_nereo)
+```
+
+```{r prefit, include = FALSE}
+library(kelpbio)
+
+fit_weight <- fit_weight_sim_nereo
+fit_size <- fit_size_sim_nereo
+```
+
+The biomass (kg/m²) of each in situ survey is predicted from the two models and the
+survey counts.
+
+```{r in-situ}
+set.seed(1)
+biomass <- kb_predict_biomass_in_situ(
+  fit_weight,
+  fit_size,
+  data_survey_in_situ_sim_nereo,
+  progress = "none"
+)
+```
+
+The cover calibration relates estimated in situ biomass to the canopy percent cover of each plot, the area bounding a survey (`plot_area_m2` in `data_survey_in_situ_sim_nereo`).
+
+```{r calibration, eval = FALSE}
+fit_cover <- kb_fit_cover_calibration_nereo(biomass)
+```
+
+```{r prefit-cover, include = FALSE}
+fit_cover <- fit_cover_calibration_sim_nereo
+```
+
+The calibration applied to each canopy map gives the total biomass, with 95% compatibility limits.
+
+```{r totals, fig.width = 9, fig.height = 5.5, fig.alt = "Total biomass of each site by year, as columns with 95% compatibility intervals."}
+totals <- kb_predict_biomass_canopy(fit_cover, data_survey_canopy_sim_nereo)
+totals
+
+kb_plot_predictions(totals, geom = "bar")
+```
+
+## Learn more
+
+- [Get started](https://hakaiinstitute.github.io/kelpbio/articles/kelpbio.html):
+  data format, fitting, convergence, and predictions.
+- [Advanced usage](https://hakaiinstitute.github.io/kelpbio/articles/advanced.html):
+  priors, diagnostics, and the Stan ecosystem.
+- [Methods](https://hakaiinstitute.github.io/kelpbio/articles/methods.html):
+  the models and how predictions are computed.
+- [kelpbiodata](https://github.com/HakaiInstitute/kelpbiodata): Hakai Institute
+  data and models fitted to them.
+- [kelpbioshiny](https://github.com/HakaiInstitute/kelpbioshiny): an app for
+  running kelpbio without writing code.
 
 ## Citation
 
-<!-- Citation guidance to follow once the `kb_` API is available. -->
+If you use kelpbio in your work, please cite it. Use `citation()` to get a
+formatted citation and BibTeX entry:
+
+```{r citation}
+citation("kelpbio")
+```
 
 ## Licensing
 
